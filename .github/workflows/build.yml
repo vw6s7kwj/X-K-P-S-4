@@ -19,7 +19,12 @@ jobs:
           apt-get install -y lld-18 llvm-18
       - uses: actions/checkout@v4
       - name: Unzip source
-        run: unzip -q -o XKPS-source-v2.zip -d app
+        run: |
+          ZIP=$(ls XKPS-source-v*.zip | sort -V | tail -n 1)
+          N=${ZIP##*-v}
+          echo "N=${N%.zip}" >> "$GITHUB_ENV"
+          echo "building $ZIP"
+          unzip -q -o "$ZIP" -d app
       - name: OpenOrbis toolchain
         run: |
           URL=$(curl -s https://api.github.com/repos/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/latest | grep -o 'https://[^"]*\.tar\.gz' | head -n 1)
@@ -36,10 +41,10 @@ jobs:
           sh tools/build-ps4.sh
       - name: Check PKG
         run: |
-          "$OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core" pkg_validate app/XKPS-1.01.pkg
-          sha256sum app/XKPS-1.01.pkg
+          cp app/XKPS-1.*.pkg "XKPS-v$N.pkg"
+          "$OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core" pkg_validate "XKPS-v$N.pkg"
       - uses: actions/upload-artifact@v4
         with:
-          name: XKPS-pkg
-          path: app/XKPS-1.01.pkg
+          name: XKPS-v${{ env.N }}
+          path: XKPS-v${{ env.N }}.pkg
           if-no-files-found: error
